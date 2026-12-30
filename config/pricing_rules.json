@@ -1,0 +1,20 @@
+{
+  "discounts": [
+    {"id": "early_bird", "type": "percent", "value": "10", "priority": 1, "exclusive": false,
+     "conditions": {"min_travellers": 2, "min_days_before_travel": 30}},
+    {"id": "group_discount", "type": "percent", "value": "5", "priority": 2, "exclusive": false,
+     "conditions": {"min_travellers": 4}},
+    {"id": "special_offer", "type": "flat", "value": "2000", "priority": 3, "exclusive": true,
+     "conditions": {"min_travellers": 2}}
+  ],
+  "coupons": [
+    {"code": "TRAVEL10", "type": "percent", "value": "10", "exclusive": false,
+     "valid_from": "01/01/2026", "valid_to": "31/12/2027",
+     "min_amount": "5000", "usage_limit": 100, "used_count": 0}
+  ],
+  "gst_slabs": [
+    {"min_amount": "0", "max_amount": "10000", "rate": "5"},
+    {"min_amount": "10000", "max_amount": "75000", "rate": "12"},
+    {"min_amount": "75000", "max_amount": null, "rate": "18"}
+  ]
+}
