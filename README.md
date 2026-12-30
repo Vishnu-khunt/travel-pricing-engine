@@ -60,6 +60,8 @@ A discount rule:
 | `coupons` | `code`, `type`, `value`, `exclusive`, `valid_from`, `valid_to`, `min_amount`, `usage_limit`, `used_count` |
 | `gst_slabs` | `min_amount`, `max_amount` (`null` for the last slab), `rate` |
 
+Unknown keys in discounts, coupons or GST slabs are rejected. Priority orders stacked discounts only; it has no effect on exclusive offers.
+
 Supported conditions: `min_travellers`, `min_days_before_travel`, `travel_months`.
 
 ### Changing pricing rules
@@ -79,7 +81,7 @@ The tests and the demo result above use the sample rules, so changing those rule
 
 GST slab minimums are exclusive and maximums inclusive; the first slab includes zero. Amounts are rounded to paise with `ROUND_HALF_UP`.
 
-The GST rates are sample values, not tax advice.
+GST rates are illustrative only and are not tax advice.
 
 ## Limitations
 
@@ -92,7 +94,7 @@ The GST rates are sample values, not tax advice.
 python -m unittest discover -s tests -v
 ```
 
-48 tests cover money handling, configuration validation, discount and coupon rules, GST boundaries, priority, exclusivity, IST expiry and invalid JSON.
+78 tests cover money handling, configuration validation, discount and coupon rules, GST boundaries, priority, exclusivity, IST expiry and invalid JSON.
 
 ![Test report](test-results.png)
 

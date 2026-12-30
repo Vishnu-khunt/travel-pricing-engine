@@ -144,6 +144,94 @@ def calculate_gst(amount, gst_slabs):
     return gst_amount, rate
 
 
+def _find_requested_coupon(coupons, booking):
+    requested_code = booking.get("coupon_code")
+
+    if requested_code is None:
+        return requested_code, None, None
+
+    if not isinstance(requested_code, str):
+        raise ValueError("Coupon code must be text")
+
+    requested_code = requested_code.strip()
+    if not requested_code:
+        return requested_code, None, None
+
+    selected_coupon = next(
+        (
+            item for item in coupons
+            if item["code"].upper() == requested_code.upper()
+        ),
+        None,
+    )
+    reason = None if selected_coupon is not None else "Unknown coupon code"
+    return requested_code, selected_coupon, reason
+
+
+def _price_coupon_option(
+    selected_coupon, booking, normal_amount, subtotal, today,
+    coupon_skip_reason,
+):
+    normal_coupon_applied = None
+    exclusive_candidate = None
+
+    if selected_coupon is None:
+        return (
+            normal_amount,
+            normal_coupon_applied,
+            exclusive_candidate,
+            coupon_skip_reason,
+        )
+
+    amount_to_validate = (
+        subtotal if selected_coupon["exclusive"] else normal_amount
+    )
+    coupon_valid, coupon_skip_reason = validate_coupon(
+        selected_coupon, booking, amount_to_validate, today
+    )
+
+    if not coupon_valid:
+        return (
+            normal_amount,
+            normal_coupon_applied,
+            exclusive_candidate,
+            coupon_skip_reason,
+        )
+
+    if selected_coupon["exclusive"]:
+        amount, coupon_discount = apply_coupon(
+            subtotal, selected_coupon
+        )
+        exclusive_candidate = {
+            "name": "exclusive_coupon",
+            "amount": amount,
+            "discounts": [],
+            "coupon": {
+                "code": selected_coupon["code"],
+                "discount_amount": coupon_discount,
+            },
+        }
+    else:
+        normal_amount, coupon_discount = apply_coupon(
+            normal_amount, selected_coupon
+        )
+        normal_coupon_applied = {
+            "code": selected_coupon["code"],
+            "discount_amount": coupon_discount,
+        }
+
+    return (
+        normal_amount,
+        normal_coupon_applied,
+        exclusive_candidate,
+        coupon_skip_reason,
+    )
+
+
+def _select_best_offer(candidates):
+    return min(candidates, key=lambda candidate: candidate["amount"])
+
+
 def calculate_quote(booking, config, today=None):
     """Calculate the complete travel booking price."""
 
@@ -160,15 +248,6 @@ def calculate_quote(booking, config, today=None):
     else:
         today = parse_date(today)
 
-    # Normalize and validate coupon code.
-    requested_code = booking.get("coupon_code")
-
-    if requested_code is not None:
-        if not isinstance(requested_code, str):
-            raise ValueError("Coupon code must be text")
-
-        requested_code = requested_code.strip()
-
     # Find eligible discounts.
     eligible, skipped = get_eligible_discounts(
         discounts, booking
@@ -184,53 +263,24 @@ def calculate_quote(booking, config, today=None):
         if item["exclusive"]
     ]
 
-    # Find requested coupon.
-    selected_coupon = None
-    coupon_skip_reason = None
-
-    if requested_code:
-        selected_coupon = next(
-            (
-                item for item in coupons
-                if item["code"].upper() == requested_code.upper()
-            ),
-            None,
-        )
-
-        if selected_coupon is None:
-            coupon_skip_reason = "Unknown coupon code"
+    requested_code, selected_coupon, coupon_skip_reason = (
+        _find_requested_coupon(coupons, booking)
+    )
 
     # Apply normal stacked discounts.
     normal_amount, normal_applied = apply_discount_list(
         subtotal, normal_discounts
     )
 
-    normal_coupon_applied = None
-
-    if selected_coupon is not None:
-
-        if selected_coupon["exclusive"]:
-            coupon_valid, coupon_reason = validate_coupon(
-                selected_coupon, booking, subtotal, today
-            )
-        else:
-            coupon_valid, coupon_reason = validate_coupon(
-                selected_coupon, booking, normal_amount, today
-            )
-
-        if coupon_valid and not selected_coupon["exclusive"]:
-
-            normal_amount, coupon_discount = apply_coupon(
-                normal_amount, selected_coupon
-            )
-
-            normal_coupon_applied = {
-                "code": selected_coupon["code"],
-                "discount_amount": coupon_discount,
-            }
-
-        elif not coupon_valid:
-            coupon_skip_reason = coupon_reason
+    (
+        normal_amount,
+        normal_coupon_applied,
+        exclusive_coupon_candidate,
+        coupon_skip_reason,
+    ) = _price_coupon_option(
+        selected_coupon, booking, normal_amount, subtotal, today,
+        coupon_skip_reason,
+    )
 
     # Build pricing candidates.
     candidates = [{
@@ -260,41 +310,12 @@ def calculate_quote(booking, config, today=None):
             "coupon": None,
         })
 
-    # Compare an exclusive coupon individually.
-    if (
-        selected_coupon is not None
-        and selected_coupon["exclusive"]
-    ):
-
-        coupon_valid, coupon_reason = validate_coupon(
-            selected_coupon, booking, subtotal, today
-        )
-
-        if coupon_valid:
-
-            amount, coupon_discount = apply_coupon(
-                subtotal, selected_coupon
-            )
-
-            candidates.append({
-                "name": "exclusive_coupon",
-                "amount": amount,
-                "discounts": [],
-                "coupon": {
-                    "code": selected_coupon["code"],
-                    "discount_amount": coupon_discount,
-                },
-            })
-
-        else:
-            coupon_skip_reason = coupon_reason
+    if exclusive_coupon_candidate is not None:
+        candidates.append(exclusive_coupon_candidate)
 
     # Lowest taxable amount wins.
     # Stacked discounts win ties because they are first.
-    best = min(
-        candidates,
-        key=lambda candidate: candidate["amount"]
-    )
+    best = _select_best_offer(candidates)
 
     # Report eligible but unused discounts.
     applied_ids = {

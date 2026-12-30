@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 PAISA = Decimal("0.01")
+MAX_AMOUNT = Decimal("1e12")
 
 
 def to_decimal(value):
@@ -13,6 +14,8 @@ def to_decimal(value):
         raise ValueError(f"Invalid number: {value!r}") from None
     if not result.is_finite():
         raise ValueError(f"Number must be finite: {value!r}")
+    if abs(result) > MAX_AMOUNT:
+        raise ValueError(f"Number exceeds maximum magnitude of 1e12: {value!r}")
     return result
 
 
@@ -24,14 +27,6 @@ def round_money(amount):
 def calculate_percentage(amount, rate):
     """Calculate a percentage discount or tax."""
     return round_money(to_decimal(amount) * to_decimal(rate) / 100)
-
-
-def apply_flat_discount(amount, discount):
-    """Subtract a fixed discount without going below zero."""
-    amount, discount = to_decimal(amount), to_decimal(discount)
-    if discount < 0:
-        raise ValueError("Discount cannot be negative")
-    return round_money(max(Decimal("0"), amount - discount))
 
 
 def format_inr(amount):

@@ -12,8 +12,8 @@ from pricing_engine.validators import load_config
 
 CONFIG = load_config(
     Path(__file__).resolve().parents[1]
-    / "config"
-    / "pricing_rules.json"
+    / "tests"
+    / "test_rules.json"
 )
 
 BOOKING = {

@@ -7,7 +7,6 @@ from pricing_engine.money import (
     to_decimal,
     round_money,
     calculate_percentage,
-    apply_flat_discount,
     format_inr,
 )
 from pricing_engine.validators import load_config, validate_config
@@ -29,8 +28,8 @@ from pricing_engine.engine import (
 
 CONFIG_PATH = (
     Path(__file__).resolve().parents[1]
-    / "config"
-    / "pricing_rules.json"
+    / "tests"
+    / "test_rules.json"
 )
 
 CONFIG = load_config(CONFIG_PATH)
@@ -67,6 +66,13 @@ class TestMoney(unittest.TestCase):
         with self.assertRaises(ValueError):
             to_decimal("Infinity")
 
+    def test_to_decimal_rejects_values_over_one_trillion(self):
+        self.assertEqual(to_decimal("1000000000000"), 1000000000000)
+        with self.assertRaisesRegex(ValueError, "1e12"):
+            to_decimal("1000000000000.01")
+        with self.assertRaisesRegex(ValueError, "1e12"):
+            to_decimal("-1000000000001")
+
     def test_round_money(self):
         self.assertEqual(
             round_money("123.455"),
@@ -78,22 +84,6 @@ class TestMoney(unittest.TestCase):
             calculate_percentage("50000", "10"),
             to_decimal("5000.00")
         )
-
-    def test_flat_discount(self):
-        self.assertEqual(
-            apply_flat_discount("50000", "2000"),
-            to_decimal("48000.00")
-        )
-
-    def test_flat_discount_not_below_zero(self):
-        self.assertEqual(
-            apply_flat_discount("100", "200"),
-            to_decimal("0.00")
-        )
-
-    def test_negative_flat_discount_rejected(self):
-        with self.assertRaises(ValueError):
-            apply_flat_discount("100", "-10")
 
     def test_indian_currency_format(self):
         self.assertEqual(
@@ -151,6 +141,24 @@ class TestConfiguration(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_config(config)
 
+    def test_unknown_discount_key(self):
+        config = copy.deepcopy(CONFIG)
+        config["discounts"][0]["unexpected"] = True
+        with self.assertRaisesRegex(ValueError, "Unknown key 'unexpected'"):
+            validate_config(config)
+
+    def test_unknown_coupon_key(self):
+        config = copy.deepcopy(CONFIG)
+        config["coupons"][0]["unexpected"] = True
+        with self.assertRaisesRegex(ValueError, "Unknown key 'unexpected'"):
+            validate_config(config)
+
+    def test_unknown_gst_slab_key(self):
+        config = copy.deepcopy(CONFIG)
+        config["gst_slabs"][0]["unexpected"] = True
+        with self.assertRaisesRegex(ValueError, "Unknown key 'unexpected'"):
+            validate_config(config)
+
 
 class TestDiscountRules(unittest.TestCase):
 
@@ -205,7 +213,7 @@ class TestDiscountRules(unittest.TestCase):
             to_decimal("5000.00")
         )
 
-    def test_apply_flat_discount(self):
+    def test_apply_flat_discount_rule(self):
         discount = {
             "type": "flat",
             "value": "2000"

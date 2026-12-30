@@ -12,6 +12,22 @@ ALLOWED_CONDITIONS = {
     "travel_months"
 }
 
+ALLOWED_RULE_KEYS = {
+    "discounts": {
+        "id", "type", "value", "priority", "exclusive", "conditions",
+    },
+    "coupons": {
+        "code", "type", "value", "exclusive", "valid_from", "valid_to",
+        "min_amount", "usage_limit", "used_count",
+    },
+    "gst_slabs": {"min_amount", "max_amount", "rate"},
+}
+
+
+def _reject_unknown_keys(item, section):
+    for key in sorted(set(item) - ALLOWED_RULE_KEYS[section]):
+        raise ValueError(f"Unknown key '{key}' in {section}")
+
 
 def load_config(file_path):
     """Load and validate the pricing JSON configuration."""
@@ -47,6 +63,7 @@ def validate_config(config):
     for discount in config["discounts"]:
         if not isinstance(discount, dict):
             raise ValueError("Each discount must be an object")
+        _reject_unknown_keys(discount, "discounts")
 
         discount_id = discount.get("id")
 
@@ -112,6 +129,7 @@ def validate_config(config):
     for coupon in config["coupons"]:
         if not isinstance(coupon, dict):
             raise ValueError("Each coupon must be an object")
+        _reject_unknown_keys(coupon, "coupons")
 
         code = coupon.get("code")
 
@@ -181,6 +199,7 @@ def validate_config(config):
 
         if not isinstance(slab, dict):
             raise ValueError("Each GST slab must be an object")
+        _reject_unknown_keys(slab, "gst_slabs")
 
         if "max_amount" not in slab:
             raise ValueError("GST slab is missing max_amount")

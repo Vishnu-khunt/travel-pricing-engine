@@ -17,13 +17,15 @@ Supported conditions: `min_travellers`, `min_days_before_travel`, `travel_months
 1. Load the JSON and validate all of it before pricing. Fail with a clear message.
 2. Subtotal = price_per_person x travellers.
 3. Keep discounts whose conditions match.
-4. Sort by priority (1 applies first), then by id to break ties.
+4. Sort non-exclusive discounts by priority (1 applies first), then by id to break ties. Priority has no effect on exclusive offers.
 5. Exclusivity: an exclusive offer is never combined. Price the booking once with all non-exclusive offers stacked, and once with each eligible exclusive offer alone. Pick the lowest taxable amount. On a tie, pick the stacked option.
 6. Discounts apply sequentially to the running amount. The coupon applies after the discounts.
 7. Round each discount to paise with ROUND_HALF_UP. Never go below zero.
 8. GST: choose the slab by the taxable amount (min exclusive, max inclusive; the first slab includes zero). The rate applies to the whole taxable amount. Total = taxable + GST.
 
-Slab rates are sample values, not tax advice.
+GST rates are illustrative only and are not tax advice.
+
+Unknown keys in discount, coupon or GST slab objects are rejected during configuration validation.
 
 ## 3. India locale
 - Display `₹1,00,000.00` (lakh/crore grouping).
