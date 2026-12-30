@@ -175,6 +175,16 @@ class TestPricingCombinations(unittest.TestCase):
             "40000.00", "44800.00", [], "TRAVEL10",
         )
 
+    def test_losing_exclusive_coupon_has_noncombination_reason(self):
+        config = copy.deepcopy(CONFIG)
+        config["coupons"][0]["exclusive"] = True
+        quote = self.quote(config=config)
+        self.assertEqual(
+            quote["skipped_rules"][-1]["reason"],
+            "Not selected because an exclusive offer cannot be combined "
+            "with other offers",
+        )
+
     def test_one_traveller(self):
         booking = {**BOOKING, "travellers": 1}
         self.assert_pricing(

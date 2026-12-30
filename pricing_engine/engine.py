@@ -198,6 +198,8 @@ def _price_coupon_option(
             coupon_skip_reason,
         )
 
+    coupon_skip_reason = None
+
     if selected_coupon["exclusive"]:
         amount, coupon_discount = apply_coupon(
             subtotal, selected_coupon

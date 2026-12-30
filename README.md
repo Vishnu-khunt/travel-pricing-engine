@@ -68,7 +68,7 @@ Supported conditions: `min_travellers`, `min_days_before_travel`, `travel_months
 
 Edit the JSON file to add or change discounts, coupons or slabs. No code change is needed. A new kind of condition (for example, by destination) does need a code change.
 
-The tests and the demo result above use the sample rules, so changing those rules can change expected values.
+The demo uses `config/pricing_rules.json` and the tests use `tests/test_rules.json`.
 
 ## Pricing logic
 
@@ -94,7 +94,7 @@ GST rates are illustrative only and are not tax advice.
 python -m unittest discover -s tests -v
 ```
 
-78 tests cover money handling, configuration validation, discount and coupon rules, GST boundaries, priority, exclusivity, IST expiry and invalid JSON.
+79 tests cover money handling, configuration validation, discount and coupon rules, GST boundaries, priority, exclusivity, IST expiry and invalid JSON.
 
 ![Test report](test-results.png)
 
